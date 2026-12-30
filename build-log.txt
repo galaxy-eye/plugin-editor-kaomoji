@@ -1,0 +1,90 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :generateEffectiveLombokConfig UP-TO-DATE
+> Task :compileJava
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :ui:nodeSetup SKIPPED
+> Task :ui:pnpmSetup UP-TO-DATE
+> Task :ui:pnpmInstall UP-TO-DATE
+
+> Task :ui:pnpmBuild
+
+> @ build /app/ui
+> run-p type-check "build-only {@}" --
+
+
+> @ build-only /app/ui
+> vite build
+
+
+> @ type-check /app/ui
+> vue-tsc --build
+
+[ui-plugin-bundler-kit] Output: ESM (automatic; target Halo 2.28.0).
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+[ui-plugin-bundler-kit] ESM shared dependency versions (Halo 2.28.0 snapshot).
+  Shared dependencies
+    package                    provider  Halo host
+    vue                        3.5.41    3.5.41
+    @halo-dev/ui-shared        2.28.0    2.28.0
+    @halo-dev/richtext-editor  2.28.0    2.28.0
+computing gzip size...
+build/dist/ui-plugin.json                       0.05 kB │ gzip:  0.07 kB
+build/dist/assets/EmojiPicker.KBsEps8z.css      2.09 kB │ gzip:  0.66 kB
+build/dist/main.B1J2U0X5.js                     1.51 kB │ gzip:  0.81 kB
+build/dist/chunks/EmojiPicker.BDoBpfEE.js       2.39 kB │ gzip:  1.23 kB
+build/dist/chunks/floating-ui.dom.shw6dqsr.js  21.49 kB │ gzip:  8.28 kB
+build/dist/chunks/editor.CfveZOPN.js           58.22 kB │ gzip: 19.57 kB
+
+✓ built in 1.12s
+
+> Task :ui:assemble
+> Task :processUiResources
+> Task :classes
+> Task :generatePluginComponentsIdx
+> Task :jar
+> Task :assemble
+> Task :generateTestEffectiveLombokConfig UP-TO-DATE
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :test
+> Task :check
+> Task :build
+
+> Task :ui:pnpmCheck
+
+> @ test:unit /app/ui
+> vitest --passWithNoTests
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/app/ui[39m
+
+ [32m✓[39m src/editor/emojiSuggestionMatch.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/editor/emojiData.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 15:42:06
+[2m   Duration [22m 1.21s[2m (transform 56ms, setup 0ms, import 82ms, tests 4ms, environment 2.01s)[22m
+
+
+> Task :ui:check
+> Task :ui:build
+
+[Incubating] Problems report is available at: file:///app/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 4m 56s
+13 actionable tasks: 6 executed, 7 up-to-date
+EXIT=0

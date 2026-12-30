@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { Editor } from '@halo-dev/richtext-editor'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { emojiCategories, type EmojiCategory } from './emojiData'
 import type { EmojiItem } from './emojiExtension'
 
@@ -11,16 +11,10 @@ const props = defineProps<{
   showAllOnEmpty?: boolean
 }>()
 
-// 一行显示几个 emoji
-const COLUMNS = 9
+// Approximate chips per row, used only for up/down keyboard navigation.
+const COLUMNS = 5
 
-interface Position {
-  categoryIndex: number
-  row: number
-  column: number
-}
-
-const selectedPosition = shallowRef<Position>({ categoryIndex: 0, row: 0, column: 0 })
+const selectedIndex = ref(0)
 
 const searchEmojisByCategory = (query: string, showAllOnEmpty = false): EmojiCategory[] => {
   const trimmedQuery = query.trim()
@@ -71,210 +65,79 @@ const categoriesWithEmojis = computed(() =>
   searchEmojisByCategory(props.query, props.showAllOnEmpty),
 )
 
-watch(
-  categoriesWithEmojis,
-  () => {
-    selectedPosition.value = { categoryIndex: 0, row: 0, column: 0 }
-  },
-  { immediate: true },
-)
+// Flatten the filtered results into a single list, remembering each item's category index.
+const flatEmojis = computed(() => {
+  const flat: { categoryIndex: number; emoji: EmojiItem }[] = []
+  categoriesWithEmojis.value.forEach((category, categoryIndex) => {
+    category.emojis.forEach((emoji) => {
+      flat.push({ categoryIndex, emoji })
+    })
+  })
+  return flat
+})
+
+// Offsets so we can map a flattened index back to a (category, item) pair.
+const offsets = computed(() => {
+  const result: number[] = []
+  let acc = 0
+  categoriesWithEmojis.value.forEach((category) => {
+    result.push(acc)
+    acc += category.emojis.length
+  })
+  return result
+})
+
+const total = computed(() => flatEmojis.value.length)
+
+watch(categoriesWithEmojis, () => {
+  selectedIndex.value = 0
+})
+
+const clampIndex = (index: number) => {
+  const max = total.value - 1
+  if (max < 0) {
+    return 0
+  }
+  return Math.max(0, Math.min(index, max))
+}
 
 const selectEmoji = (emoji: EmojiItem) => {
   props.command(emoji)
 }
 
-const getCategoryRows = (categoryIndex: number): number => {
-  const category = categoriesWithEmojis.value[categoryIndex]
-  if (!category) {
-    return 0
-  }
-  return Math.ceil(category.emojis.length / COLUMNS)
-}
-
-const getCategoryRowColumns = (categoryIndex: number, row: number): number => {
-  const category = categoriesWithEmojis.value[categoryIndex]
-  if (!category) {
-    return 0
-  }
-
-  const startIndex = row * COLUMNS
-  const remaining = category.emojis.length - startIndex
-  return Math.min(COLUMNS, Math.max(0, remaining))
-}
-
-const upHandler = () => {
-  if (categoriesWithEmojis.value.length === 0) {
+const move = (delta: number) => {
+  if (total.value === 0) {
     return
   }
-
-  const pos = selectedPosition.value
-
-  if (pos.row > 0) {
-    const newRow = pos.row - 1
-    const maxCol = getCategoryRowColumns(pos.categoryIndex, newRow) - 1
-    selectedPosition.value = {
-      categoryIndex: pos.categoryIndex,
-      row: newRow,
-      column: Math.min(pos.column, maxCol),
-    }
-  } else {
-    const prevCategoryIndex =
-      pos.categoryIndex > 0 ? pos.categoryIndex - 1 : categoriesWithEmojis.value.length - 1
-
-    const lastRow = getCategoryRows(prevCategoryIndex) - 1
-    const maxCol = getCategoryRowColumns(prevCategoryIndex, lastRow) - 1
-
-    selectedPosition.value = {
-      categoryIndex: prevCategoryIndex,
-      row: lastRow,
-      column: Math.min(pos.column, maxCol),
-    }
-  }
-}
-
-const downHandler = () => {
-  if (categoriesWithEmojis.value.length === 0) {
-    return
-  }
-
-  const pos = selectedPosition.value
-  const totalRows = getCategoryRows(pos.categoryIndex)
-
-  if (pos.row < totalRows - 1) {
-    const newRow = pos.row + 1
-    const maxCol = getCategoryRowColumns(pos.categoryIndex, newRow) - 1
-    selectedPosition.value = {
-      categoryIndex: pos.categoryIndex,
-      row: newRow,
-      column: Math.min(pos.column, maxCol),
-    }
-  } else {
-    const nextCategoryIndex =
-      pos.categoryIndex < categoriesWithEmojis.value.length - 1 ? pos.categoryIndex + 1 : 0
-
-    const maxCol = getCategoryRowColumns(nextCategoryIndex, 0) - 1
-
-    selectedPosition.value = {
-      categoryIndex: nextCategoryIndex,
-      row: 0,
-      column: Math.min(pos.column, maxCol),
-    }
-  }
-}
-
-const leftHandler = () => {
-  if (categoriesWithEmojis.value.length === 0) {
-    return
-  }
-
-  const pos = selectedPosition.value
-
-  if (pos.column > 0) {
-    selectedPosition.value = {
-      ...pos,
-      column: pos.column - 1,
-    }
-  } else {
-    if (pos.row > 0) {
-      const newRow = pos.row - 1
-      const maxCol = getCategoryRowColumns(pos.categoryIndex, newRow) - 1
-      selectedPosition.value = {
-        categoryIndex: pos.categoryIndex,
-        row: newRow,
-        column: maxCol,
-      }
-    } else {
-      const prevCategoryIndex =
-        pos.categoryIndex > 0 ? pos.categoryIndex - 1 : categoriesWithEmojis.value.length - 1
-
-      const lastRow = getCategoryRows(prevCategoryIndex) - 1
-      const maxCol = getCategoryRowColumns(prevCategoryIndex, lastRow) - 1
-
-      selectedPosition.value = {
-        categoryIndex: prevCategoryIndex,
-        row: lastRow,
-        column: maxCol,
-      }
-    }
-  }
-}
-
-const rightHandler = () => {
-  if (categoriesWithEmojis.value.length === 0) {
-    return
-  }
-
-  const pos = selectedPosition.value
-  const maxCol = getCategoryRowColumns(pos.categoryIndex, pos.row) - 1
-
-  if (pos.column < maxCol) {
-    selectedPosition.value = {
-      ...pos,
-      column: pos.column + 1,
-    }
-  } else {
-    const totalRows = getCategoryRows(pos.categoryIndex)
-
-    if (pos.row < totalRows - 1) {
-      selectedPosition.value = {
-        categoryIndex: pos.categoryIndex,
-        row: pos.row + 1,
-        column: 0,
-      }
-    } else {
-      const nextCategoryIndex =
-        pos.categoryIndex < categoriesWithEmojis.value.length - 1 ? pos.categoryIndex + 1 : 0
-
-      selectedPosition.value = {
-        categoryIndex: nextCategoryIndex,
-        row: 0,
-        column: 0,
-      }
-    }
-  }
-}
-
-const getCurrentEmoji = () => {
-  const pos = selectedPosition.value
-  const category = categoriesWithEmojis.value[pos.categoryIndex]
-  if (!category) {
-    return
-  }
-
-  const index = pos.row * COLUMNS + pos.column
-  return category.emojis[index]
-}
-
-const enterHandler = () => {
-  const emoji = getCurrentEmoji()
-  if (emoji) {
-    selectEmoji(emoji)
-  }
+  selectedIndex.value = clampIndex(selectedIndex.value + delta)
 }
 
 const onKeyDown = (event: KeyboardEvent) => {
   if (event.key === 'ArrowUp') {
-    upHandler()
+    move(-COLUMNS)
     return true
   }
 
   if (event.key === 'ArrowDown') {
-    downHandler()
+    move(COLUMNS)
     return true
   }
 
   if (event.key === 'ArrowLeft') {
-    leftHandler()
+    move(-1)
     return true
   }
 
   if (event.key === 'ArrowRight') {
-    rightHandler()
+    move(1)
     return true
   }
 
   if (event.key === 'Enter') {
-    enterHandler()
+    const current = flatEmojis.value[selectedIndex.value]
+    if (current) {
+      selectEmoji(current.emoji)
+    }
     return true
   }
 
@@ -282,15 +145,8 @@ const onKeyDown = (event: KeyboardEvent) => {
 }
 
 const isEmojiSelected = (categoryIndex: number, emojiIndex: number): boolean => {
-  const pos = selectedPosition.value
-  if (pos.categoryIndex !== categoryIndex) {
-    return false
-  }
-
-  const targetRow = Math.floor(emojiIndex / COLUMNS)
-  const targetCol = emojiIndex % COLUMNS
-
-  return pos.row === targetRow && pos.column === targetCol
+  const flatIndex = (offsets.value[categoryIndex] ?? 0) + emojiIndex
+  return flatIndex === selectedIndex.value
 }
 
 const scrollToSelected = () => {
@@ -300,7 +156,7 @@ const scrollToSelected = () => {
   }
 }
 
-watch(selectedPosition, () => {
+watch(selectedIndex, () => {
   setTimeout(() => {
     scrollToSelected()
   }, 0)
@@ -330,7 +186,7 @@ defineExpose({
             type="button"
             class="emoji-item"
             :class="{ 'emoji-item--selected': isEmojiSelected(categoryIndex, emojiIndex) }"
-            :title="`:${emoji.shortcodes[0]}:`"
+            :title="emoji.tags?.join(' / ') || emoji.name"
             @click="selectEmoji(emoji)"
           >
             {{ emoji.emoji }}
@@ -342,10 +198,10 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-@layer halo-plugins.editor-emoji {
+@layer halo-plugins.editor-kaomoji {
   .emoji-picker {
     box-sizing: border-box;
-    width: 352px;
+    width: 408px;
     max-width: calc(100vw - 16px);
     max-height: 380px;
     overflow: hidden;
@@ -355,7 +211,6 @@ defineExpose({
     border-radius: var(--ui-radius-lg);
     box-shadow: var(--ui-shadow-lg);
 
-    &-loading,
     &-empty {
       padding: 24px;
       color: var(--ui-color-foreground-muted);
@@ -366,7 +221,7 @@ defineExpose({
 
     &-content {
       max-height: 380px;
-      padding: 8px 4px;
+      padding: 8px 6px;
       overflow-y: auto;
     }
   }
@@ -384,26 +239,26 @@ defineExpose({
       font-size: var(--ui-control-font-size-xs);
       font-weight: 600;
       line-height: var(--ui-control-line-height-xs);
-      text-transform: capitalize;
     }
   }
 
   .emoji-grid {
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 2px;
-    padding: 0 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 6px;
   }
 
   .emoji-item {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    aspect-ratio: 1;
-    padding: 0;
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 3px 6px;
     color: inherit;
-    font-size: var(--ui-control-icon-size-xl);
-    line-height: 1;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: nowrap;
     background: transparent;
     border: none;
     border-radius: var(--ui-radius);
@@ -421,7 +276,7 @@ defineExpose({
 
     &:active {
       background-color: var(--ui-color-surface-pressed);
-      transform: scale(0.95);
+      transform: scale(0.97);
     }
   }
 
