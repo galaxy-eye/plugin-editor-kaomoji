@@ -1,0 +1,16 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: Plugin
+metadata:
+  name: editor-kaomoji
+spec:
+  enabled: true
+  requires: ">=2.28.0"
+  author:
+    name: ulala
+    website: https://github.com/ulala
+  logo: icon.svg
+  displayName: "颜文字表情选择器"
+  description: "在编辑器中输入 / 或 : 即可插入颜文字表情"
+  license:
+    - name: "GPL-3.0"
+      url: "https://github.com/halo-dev/plugin-editor-emoji/blob/main/LICENSE"
