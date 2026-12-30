@@ -87,3 +87,6 @@ application-local.properties
 ### pnpm
 .pnpm-store/
 .pnpm-store
+
+### local build log
+/build-log.txt
